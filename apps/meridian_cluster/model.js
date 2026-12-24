@@ -21,7 +21,7 @@ const mix = (a, b, k) => a + (b - a) * k;
 const blend = (a, b, k) => a.map((v, i) => mix(v, b[i], k01(k)));
 const two = (n) => (n < 10 ? '0' : '') + n;
 /* fuel use as text, from liters per 100 km. Just after a reset it can be absurd: then it stops at what the panel has room for */
-const burn = (l, us) => (us ? Math.min(235.215 / l, 199.9).toFixed(1) : l < 19.95 ? l.toFixed(1) : String(Math.round(Math.min(l, 99))));
+const burn = (l, m) => ((m === 'us' || m === true) ? Math.min(235.215 / l, 199.9).toFixed(1) : m === 'kml' ? (l > 0 ? Math.min(100 / l, 99.9).toFixed(1) : '0.0') : l < 19.95 ? l.toFixed(1) : String(Math.round(Math.min(l, 99))));
 const PSI = 14.5038;                                         // in one bar
 const LOW = { sign: 0.2, gone: 0.1, bad: 0.8, wait: 4000 };  // bar a tire has to miss before it is low, and still misses when it is well again; red from this part of what it should have; for how long before it counts
 const SHOW = { tire: 7000, door: 6000, volume: 2600, sum: [600, 10600] };       // ms
@@ -111,14 +111,14 @@ class Model {
   /* since: while the light welcomes the driver, only messages that have come after it began count */
   view(since) {
     const now = mono(), wall = Date.now(), F = this.o.feed, c = F.car, on = (k) => this.o.set(k) !== 'off', V = {};
-    const us = V.us = { speed: this.us('speed'), distance: this.us('distance'), temp: this.us('temp'), fuel: this.us('fuel') };
+    const us = V.us = { speed: this.us('speed'), distance: this.us('distance'), temp: this.us('temp'), fuel: this.us('fuel'), fuelMode: this.o.set('unit_fuel') };
     const deg = (t) => String(Math.round(us.temp ? t * 1.8 + 32 : t)), far = (km) => { const x = us.distance ? km / MILE : km; return x < 99.95 ? x.toFixed(1) : String(Math.round(x)); };
     V.limit = c.limit ? { n: c.limit.value, us: c.limit.us } : null;
 
     // left panel
     const part = c.liters === null ? null : k01(c.liters / (Number(this.o.set('tank_l')) || TANK)), low = part !== null && part < 0.13;
     V.range = c.rangeKm === null ? null : { num: String(Math.round(us.distance ? c.rangeKm / MILE : c.rangeKm)), fill: part, low };
-    V.fuel = c.average === null ? null : burn(c.average, us.fuel);
+    V.fuel = c.average === null ? null : burn(c.average, us.fuelMode);
     const setUs = F.cruiseIn(us.speed);
     V.cruise = c.cruise ? { num: String(Math.round(setUs === us.speed ? c.cruise.set : us.speed ? c.cruise.set / MILE : c.cruise.set * MILE)), on: c.cruise.on } : null;
 
@@ -192,7 +192,7 @@ class Model {
     if (F.off !== this.offOf) { const ago = F.off ? now - F.off.at : 0; this.offOf = F.off; this.sumAt = F.off && t.km - this.sumKm > 0.2 && ago < 6000 ? (ago < 1000 ? now : now - SHOW.sum[0]) : 0; if (F.off) this.sumKm = t.km; }
     if (!this.sumAt || now - this.sumAt < SHOW.sum[0] || now - this.sumAt > SHOW.sum[1] || !F.resting()) return null;
     const m = Math.max(1, Math.floor(t.ms / 60000)), use = F.used(), mpg = use && us.fuel ? Math.min(235.215 / use.l, 199) : 0;
-    return { far: far(t.km), time: m < 60 ? String(m) : Math.floor(m / 60) + ':' + two(m % 60), hours: m >= 60, use: !use ? '' : us.fuel ? (use.sure ? mpg.toFixed(1) : String(Math.round(mpg))) : burn(use.l, false) };
+    return { far: far(t.km), time: m < 60 ? String(m) : Math.floor(m / 60) + ':' + two(m % 60), hours: m >= 60, use: !use ? '' : us.fuelMode === 'us' ? (use.sure ? mpg.toFixed(1) : String(Math.round(mpg))) : us.fuelMode === 'kml' ? (use.l > 0 ? Math.min(100 / use.l, 99.9).toFixed(1) : '0.0') : burn(use.l, false) };
   }
 
   /* The next turn. The phone counts down in steps; between two of them the card goes on filling with the way the car has made. */

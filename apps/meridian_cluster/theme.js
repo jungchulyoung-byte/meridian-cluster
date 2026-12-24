@@ -456,7 +456,7 @@ class Theme {
       this.write(this.range, L.line([[0, 'n33', L.icon('pump')], [54, 'n33', L.put('n33', V.range.num) + unit], [0, 'n33', L.icon('ruletank')], [4, 'n33', full]])); this.tint(this.range, V.range.low ? C.amber : C.ink);
     }
     this.fade(G.range, V.range ? 1 : 0, 500);
-    if (V.fuel) this.write(this.fuel, L.line([[0, 'n33', L.icon('ruleuse')], [1, 'n33', L.put('n33', V.fuel) + u('fuel', 'n33', 'mpg', 'l/100 km')]])); this.fade(G.fuel, V.fuel ? 1 : 0, 500);
+    if (V.fuel) this.write(this.fuel, L.line([[0, 'n33', L.icon('ruleuse')], [1, 'n33', L.put('n33', V.fuel) + L.unit('n33', us.fuelMode === 'us' ? 'mpg' : us.fuelMode === 'kml' ? 'km/l' : 'l/100 km')]])); this.fade(G.fuel, V.fuel ? 1 : 0, 500);
     if (V.cruise) { const set = V.cruise.num[0] !== '1' && V.cruise.num.length > 2 ? 'n27' : 'n33'; this.write(this.cruise, L.line([[0, set, L.icon('set')], [4, set, L.put(set, V.cruise.num)]])); this.tint(this.cruise, V.cruise.on ? C.green : C.dim); }
     this.fade(G.cruise, V.cruise ? 1 : 0, 300);
 
@@ -599,7 +599,7 @@ class Theme {
 
   /* the drive in three numbers; two of them if nobody can say what it took */
   drive(o, us) {
-    const L = this.L, w = us.fuel && us.distance ? 256 : 290, all = [['road', o.far, us.distance ? 'mi' : 'km'], ['clock', o.time, o.hours ? 'h' : 'min']]; if (o.use) all.push(['pump', o.use, us.fuel ? 'mpg' : 'l/100 km']);
+    const L = this.L, w = us.fuel && us.distance ? 256 : 290, all = [['road', o.far, us.distance ? 'mi' : 'km'], ['clock', o.time, o.hours ? 'h' : 'min']]; if (o.use) all.push(['pump', o.use, us.fuelMode === 'us' ? 'mpg' : us.fuelMode === 'kml' ? 'km/l' : 'l/100 km']);
     const x = Math.round(960 - (all.length * w + (all.length - 1) * SUM.gap) / 2), p = []; this.uniform(this.dusk, 'u_col', [x, w, w + SUM.gap, all.length]);
     all.forEach((v, i) => { const X = x + i * (w + SUM.gap) - 460; p.push([X - 4, 'n60', L.icon('big' + v[0])], [X - 2, 'n60', L.put('n60', v[1]) + L.unit('n60', v[2])]); }); this.write(this.sum, L.line(p));
   }
