@@ -57,7 +57,7 @@ class Model {
 
   /* the driver's unit for speed, distance, temp or fuel: true mph, miles, °F, mpg; false km/h, km, °C, l/100 km */
   us(what) { return this.o.set('unit_' + what) !== 'metric'; }
-  metric() { return UNITS.every((k) => this.o.set(k) === 'metric'); }
+  metric() { return UNITS.every((k) => this.o.set(k) !== 'us'); }
 
   /* Switched off, the theme stays until the driver has left, and it comes when somebody has got in and shut the door: once each
    * time, and only onto a cluster that has settled. For the cluster may go dark at any moment, and the drawing service takes layers that came less

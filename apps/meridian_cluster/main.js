@@ -20,7 +20,7 @@ const { Model, UNITS } = require('./model');
 const { Theme } = require('./theme');
 const { mono } = require('./motion');
 
-const APP = 'meridian_cluster';
+const APP = 'meridian_cluster';                            // only where the app's own id is not known
 const SOCKET = process.env.HUD_CLUSTER_SOCKET || '/dev/shm/cluster-render/render.sock';
 const COVERS = process.env.MERIDIAN_COVERS || '/var/cache/mediaramdisk/covers';
 const TICK = 100;
@@ -78,7 +78,7 @@ function engine(c) {
   function stop() { wanted = false; end(); label(); }
   function begin() {
     if (theme) return;
-    fails = 0; why = '-'; theme = new Theme({ app: APP, socket: SOCKET, atlas, log }); media.again(); theme.connect();
+    fails = 0; why = '-'; theme = new Theme({ app: (c.spec && c.spec.id) || APP, socket: SOCKET, atlas, log }); media.again(); theme.connect();
     timer = setInterval(tick, TICK); log.info('theme: started');
   }
   function end() {
