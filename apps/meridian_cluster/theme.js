@@ -14,7 +14,7 @@ const zlib = require('zlib');
 const { ClusterRender } = require('./cluster_render_client');
 const { Letters } = require('./letters');
 const { Glide, Fade, inOut, mono, clamp } = require('./motion');
-const { COLORS, mmss } = require('./model');
+const { COLORS, FREE, mmss } = require('./model');
 const { FULL } = require('./phonemap');
 const jpeg = require('./jpeg');
 const behind = require('./backdrop');
@@ -213,7 +213,7 @@ class Theme {
     this.backs = [0, 1].map(() => cr.asset({ target: 'panel', format: 'rgba8', w: behind.W, h: behind.H, sampling: 'bilinear' })); this.backs.forEach((ref) => cr.pixels(ref, null, Buffer.alloc(behind.W * behind.H * 4)));      // a layer waits until all its pictures are there
     this.back = { picture: null, made: null, on: false }; this.cover(null, false);
 
-    D('grow', [0]); D('live', [1]); D('over', [0]); D('rpm', [0]); D('lim', [13]); D('engine', of(COLORS.SILVER)); D('road', C.copper); D('pause', [0]); D('song', [-1]); D('near', [0]); D('mix', [0]); D('next', [0]);
+    D('grow', [0]); D('live', [1]); D('over', [0]); D('rpm', [0]); D('lim', [FREE]); D('engine', of(COLORS.SILVER)); D('road', C.copper); D('pause', [0]); D('song', [-1]); D('near', [0]); D('mix', [0]); D('next', [0]);
     const g = (n, after, o) => this.group(n, after, o);
     g('back', 0); g('veil', 1375, { rest: 1 }); g('glass', 0); g('main', 1500); g('sign', 1500); g('range', 1500); g('fuel', 1500); g('cruise', 1500); g('oil', 1500); g('water', 1500); g('outside', 1500); g('mileage', 1500); g('flake', 1500); g('ready', 1500);
     g('foot', 1500); g('card', 1500); g('trip', 1500); g('scene', 1500); g('quiet', 1500); g('hint', 1500); g('turn', 1800, { slide: -14 }); g('lanes', 1800, { slide: -12 }); g('note', 1500); g('notice', 1500, { slide: 24 }); g('sum', 0); g('light', 0);
@@ -255,7 +255,7 @@ class Theme {
     // right: revs, and the two temperatures that decide how many of them are free
     E(G.glass, S.REVS, [1392, 432, 470, 106], { z: 12, links: { u_rpm: 'rpm', u_lim: 'lim', u_over: 'over', u_live: 'live', u_grow: 'grow' } });
     E(G.glass, S.SCALE, [1437, 416, 392, 30], { z: 12, cell: 'revs', links: { u_rpm: 'rpm', u_lim: 'lim', u_live: 'live', u_grow: 'grow' } });
-    this.flake = T(G.flake, 'b25', [1593, 498, 200], C.frost, { z: 13, max: 12, align: 'center' });
+    this.flake = T(G.flake, 'b25', [1579, 498, 200], C.frost, { z: 13, max: 12, align: 'center' });
     this.word = T(G.ready, 'n37', [1522, 498, 200], C.green, { z: 13, align: 'center', max: 8 });
     const heat = (group, x, cell) => ({ mark: E(group, S.HEAT, [x - 4, 549, 176, 67], { z: 12, cell, u: { u_c: C.ink, u_i: C.soft, u_z: [0.4, 1, 0.4], u_at: [0.5] } }), num: T(group, 'n37', [x + 54, Y - 7, 160], C.ink, { z: 12, max: 8 }) });
     this.oil = heat(G.oil, 1480, 'oil'); this.water = heat(G.water, 1662, 'water');
@@ -432,6 +432,7 @@ class Theme {
     if (!this.shown) return;
     const G = this.G, L = this.L, now = mono(), us = V.us, u = (what, set, a, b) => L.unit(set, us[what] ? a : b);
     if (this.play && this.play.name === 'in' && (!V.stands || V.message)) this.hurry(now);
+    if (V.turn && this.blank(V.turn)) V.turn = null;
     this.tick(now);
     if (V.map !== this.map) { if (this.map !== null) this.mapAt = now; this.map = V.map; }
     const moving = now - this.mapAt < 1100, late = moving && !V.map ? 550 : 0;                   // what was there leaves first, then the map comes; and the other way round
@@ -500,7 +501,7 @@ class Theme {
   /* one snowflake in the middle of the frosted part, while the engine runs, and how many minutes it will be there, if there is
    * room for them. OFF and READY stand in its place */
   frost(V) {
-    const cold = V.free < 13, L = this.L, min = V.minutes && 13 - V.free >= 4 ? L.skip(8) + L.put('b25', V.minutes) + L.unit('b25', 'min') : '';
+    const cold = V.free < FREE, L = this.L, min = V.minutes && FREE - V.free >= 4 ? L.skip(8) + L.put('b25', V.minutes) + L.unit('b25', 'min') : '';
     if (cold) this.write(this.flake, L.icon('flake') + min);
     if (cold) { const dx = Math.round(REV.u * (Math.min(V.free / 2, 6) - 3) / 2); if (dx !== this.last.dx) { this.move(this.flake, 'translate', [[0, this.last.dx, 0, 0], [this.V ? 900 : 10, dx, 0, 0]]); this.last.dx = dx; } }
     this.fade(this.G.flake, !cold || this.last.over || V.off ? 0 : 1, this.last.over ? 180 : 600);
@@ -603,6 +604,10 @@ class Theme {
     const x = Math.round(960 - (all.length * w + (all.length - 1) * SUM.gap) / 2), p = []; this.uniform(this.dusk, 'u_col', [x, w, w + SUM.gap, all.length]);
     all.forEach((v, i) => { const X = x + i * (w + SUM.gap) - 460; p.push([X - 4, 'n60', L.icon('big' + v[0])], [X - 2, 'n60', L.put('n60', v[1]) + L.unit('n60', v[2])]); }); this.write(this.sum, L.line(p));
   }
+
+  /* nothing on the card to read: the phone names no direction and no distance yet, and the road's letters are not in the atlas (Korean, say).
+   * Only the dark glass with a dot would stand over the revs */
+  blank(t) { return t.icon === 'follow' && !t.dist && !t.exit && !t.lanes && !t.then && !t.at && !t.left && !this.L.put('t27', t.road).trim(); }
 
   /* the next turn */
   route(t) {

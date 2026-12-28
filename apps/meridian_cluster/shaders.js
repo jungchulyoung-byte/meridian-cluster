@@ -92,7 +92,7 @@ const REVS = make('revs', LEAN + OVER + EASE + SOFT + 'uniform float u_rpm, u_li
   '  vec4 o = vec4(0.0);\n' +
   '  if (b >= 0.0 && b < 14.0) {\n' +
   '    float c = clamp((l - 2.0) * N + 0.5, 0.0, 1.0) * clamp((26.5 - l) * N + 0.5, 0.0, 1.0) * step(0.0, q.y) * step(q.y, 58.0);\n' +
-  '    bool hot = b > 12.5;\n' +
+  '    bool hot = b > 11.5;\n' +
   '    vec4 k = hot ? mix(vec4(0.9216, 0.1882, 0.1490, 0.95), vec4(0.5882, 0.0863, 0.0706, 0.85), t) : mix(vec4(0.7843, 0.8431, 0.9216, 0.17), vec4(0.6275, 0.7059, 0.8235, 0.07), t);\n' +
   '    over(o, k.rgb, k.a * c);\n' +
   '    if (!hot) {\n' +
@@ -109,7 +109,7 @@ const REVS = make('revs', LEAN + OVER + EASE + SOFT + 'uniform float u_rpm, u_li
   '  }\n' +
   '  float n = (s - u_rpm * 57.0) * N, y = q.y + 8.0;\n' +                                        // the front edge stands a little proud of the bar
   '  if (u_rpm > 0.02 && abs(n) < 24.0) {\n' +
-  '    vec3 c = u_over > 0.5 ? vec3(1.0, 0.6745, 0.1490) : u_rpm > 6.5 ? vec3(1.0, 0.2745, 0.2196) : ' + WHITE + ';\n' +
+  '    vec3 c = u_over > 0.5 ? vec3(1.0, 0.6745, 0.1490) : u_rpm > 6.0 ? vec3(1.0, 0.2745, 0.2196) : ' + WHITE + ';\n' +
   '    over(o, c, 0.8 * (soft((n + 2.82) / 7.0) - soft((n - 2.82) / 7.0)) * (soft(y / 7.0) - soft((y - 74.0) / 7.0)));\n' +
   '    over(o, c, clamp(3.32 - abs(n), 0.0, 1.0) * step(0.0, y) * step(y, 74.0));\n' +
   '  }\n' +
@@ -124,7 +124,7 @@ const SCALE = make('scale', OVER + EASE + ART + 'uniform float u_rpm, u_lim, u_l
   'void main() {\n' +
   '  vec2 p = v_uv * u_r.zw;\n' +
   '  float v = floor((p.x + 3.5) / 57.0) + 1.0, lim = u_lim * 0.5;\n' +
-  '  bool hot = v > 6.5, cold = !hot && lim < 6.49 && v > lim + 0.01;\n' +
+  '  bool hot = v > 5.5, cold = !hot && lim < 5.99 && v > lim + 0.01;\n' +
   '  vec3 c = hot ? vec3(1.0, 0.4588, 0.4078) : cold ? vec3(0.6039, 0.8314, 1.0) : vec3(0.9569, 0.9686, 0.9804);\n' +
   '  float a = hot || cold ? 0.9 : mix(0.62, 1.0, clamp((u_rpm - v + 0.35) / 0.35, 0.0, 1.0));\n' +
   '  a *= art(p) * ease(u_grow * 2.2 - v / 7.0) * u_live * u_a;\n' +

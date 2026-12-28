@@ -68,7 +68,7 @@ The way to a turn is in the unit you chose for distances, whatever the phone cou
 Meridian is made for one car, an X5 xDrive40i with a gasoline engine. Nobody has seen it in another one yet. If you try it in yours:
 
 - **Set the size of your fuel tank** in the settings, in liters (a US gallon is 3.8 liters). The car sends only how many liters are left. The line under the range counts from this size, and the range turns amber below 13% of it.
-- **The rev counter's red part starts at 6,500**, and the colors of the oil and water temperature fit this engine. None of that is a setting, and for a diesel the red part starts too late. The numbers are `FREE`, `OIL` and `WATER` in [model.js](apps/meridian_cluster/model.js).
+- **The rev counter's red part starts at 6,000** (this fork: an F40 120i; the original has 6,500), and the colors of the oil and water temperature fit this engine. None of that is a setting, and for a diesel the red part starts too late. The numbers are `FREE`, `OIL` and `WATER` in [model.js](apps/meridian_cluster/model.js).
 - **Try it parked first**, and check that BMW's warning lamps still show.
 
 Something is wrong, or it works in your car? Open an [issue](https://github.com/Drake1804/meridian-cluster/issues) with the model, the year and what Meridian's page says. Before you add a photo, look for street names and other private things in it.

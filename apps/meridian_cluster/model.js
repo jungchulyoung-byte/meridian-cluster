@@ -10,7 +10,7 @@ const { mono, clamp } = require('./motion');
 
 const MILE = 1.609344;
 const UNITS = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel'];      // the settings, each 'us' or 'metric'
-const BLOCK = 500, FREE = 13;                                // the red part starts at block 13: 6,500
+const BLOCK = 500, FREE = 12;                                // the red part starts at block 12: 6,000 (F40 120i)
 const TANK = 83;                                             // liters in the X5 xDrive40i, unless the setting says another size. The car sends only how many are left
 const OIL = { min: -10, warm: 79, high: 122, max: 130, end: 138 }, WATER = { min: -10, warm: 72, high: 112, max: 118, end: 124 };
 const ICE = [143, 208, 255], SILVER = [212, 218, 226], COPPER = [214, 152, 106], AMBER = [255, 172, 38], RED = [255, 70, 56];
@@ -32,7 +32,7 @@ const mmss = (s) => { s = Math.max(0, Math.floor(s)); return s >= 3600 ? Math.fl
 const asBmw = (kmh) => (kmh < 0.5 ? 0 : kmh * 1.025 + Math.min(1.5, kmh * 0.3));
 
 /* how many blocks of 500 revs the oil allows: from 3,000 when it is cold to all of them at 80 °C */
-const allowed = (oil) => clamp(Math.floor((oil < 20 ? 3500 - (20 - oil) / 30 * 500 : 3500 + (oil - 20) / 60 * 3000) / BLOCK + 1e-6), 6, FREE);
+const allowed = (oil) => clamp(Math.floor((oil < 20 ? 3500 - (20 - oil) / 30 * 500 : 3500 + (oil - 20) / 60 * 2500) / BLOCK + 1e-6), 6, FREE);
 
 /* a temperature on its scale: p along the line, the part it is in (0 cold, 1 right, 2 high), and a color if it means something */
 function heat(c, K) {
