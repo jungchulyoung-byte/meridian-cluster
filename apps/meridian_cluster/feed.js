@@ -144,7 +144,7 @@ class Feed {
     watch('speed', V2, '1', { statusCarSpeed2: this.heard }, () => this.put('kmh', null));      // the first one: seek() counts on it
     watch('engine', CDS, '1', {
       statusEngineSpeed2: (v) => { c.rpm = read.rpm(v); this.at.rpm = now(); if (this.o.onRpm) this.o.onRpm(c.rpm); },
-      statusEngineTemperature: (v) => { this.put('oil', read.oil(v)); this.put('water', read.water(v)); }
+      statusEngineTemperature: (v) => { const o = read.oil(v), w = read.water(v); this.put('oil', o === 0 && w !== null && w >= 60 ? null : o); this.put('water', w); }      // an F40 that is switched off says 0 for the oil beside water of 97: no value
     }, () => { c.rpm = null; this.put('oil', null); this.put('water', null); if (this.o.onRpm) this.o.onRpm(null); });
     watch('condition', 'de.bmw.infrastructure.VehicleCondition', '1', { VehicleCondition: (v) => { this.few('state', get(v, 'statusConditionVehicle')); this.state(read.condition(v)); } }, () => this.state(null));
     watch('outside', 'de.bmw.infrastructure.EnvironmentalInformation', '1', { ExteriorTemperature: (v) => this.put('outside', read.outside(v)) }, () => this.put('outside', null));

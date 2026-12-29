@@ -81,7 +81,7 @@ class Theme {
     this.litAt = null; this.trouble = '';                       // since when the cluster is lit, and what the service holds against an app after the cluster went dark
     this.hosted = ''; this.spot = MAP; this.mapper = { at: 0, there: true }; this.map = null; this.mapAt = -1e9; this.message = false; this.messageAt = 0; this.hole = false;
     this.last = { n: null, fast: false, three: false, over: false, rpm: 0, near: 0, fill: -1, dx: 0 }; this.V = null; this.e = new Fade(0); this.open = false; this.up = new Fade(0); this.loud = false; this.beat = false;
-    this.play = null; this.warm = null; this.states = new Map(); this.there = 0; this.onAt = 0; this.left = false; this.gearAt = 0; this.kept = null; this.cut = false;      // cut: BMW has taken the screen back in the middle of the welcome. play: the light, { name: 'in' or 'out', at: when it began, 0 while it waits }
+    this.play = null; this.warm = null; this.states = new Map(); this.there = 0; this.onAt = 0; this.left = false; this.kept = null; this.cut = false;      // cut: BMW has taken the screen back in the middle of the welcome. play: the light, { name: 'in' or 'out', at: when it began, 0 while it waits }
     const cr = this.cr = new ClusterRender(o.app, o.socket);
     cr.on('ready', () => {
       this.ready = true; this.dark = false; this.readyAt = mono(); this.rival = null; this.askedAt = -1e9; this.missing = ['texts', 'values', 'cuts', 'curves', 'hostLayers', 'hostLayout'].filter((k) => !cr[k]).join(', ');
@@ -319,8 +319,9 @@ class Theme {
       this.morph(0, true); this.lift(false, true); this.loud = false; this.map = null; this.mapAt = -1e9; this.glide.stop(); this.near.stop();
       this.quick = short; this.bootAt = short ? -1e9 : now; this.V = null;
       const d = this.D.grow, r = this.D.rpm; d.b = [short ? 1 : 0]; this.fix(d); r.b = [short ? this.last.rpm : 0]; this.fix(r); this.glide.from(r.b[0]);
-      if (grand) { const l = this.D.live; l.b = [1]; this.fix(l); this.sweepTill = Infinity; this.gear(0); this.warmUp(now); } else { this.sweepTill = 0; if (!short) this.boot(now); this.gear(1); }
-    } else { this.hiddenAt = now; this.left = now - this.onAt > 12000; this.dim(); this.gear(0); this.cr.cutout('panel', null, 1); this.hole = false; this.glide.stop(); this.near.stop(); }
+      if (grand) { const l = this.D.live; l.b = [1]; this.fix(l); this.sweepTill = Infinity; this.warmUp(now); } else { this.sweepTill = 0; if (!short) this.boot(now); }
+      this.gear(true);
+    } else { this.hiddenAt = now; this.left = now - this.onAt > 12000; this.dim(); this.gear(false); this.cr.cutout('panel', null, 1); this.hole = false; this.glide.stop(); this.near.stop(); }
     this.all.forEach((l) => this.see(l));
   }
 
@@ -343,12 +344,9 @@ class Theme {
     if (w.parts.length && !late) show(w.parts[0], true); else { this.cool(); this.welcome(now); }
   }
   cool() { if (!this.warm) return; this.warm = null; this.all.forEach((l) => { if (l.warm) { l.warm = false; this.see(l); } }); }
-  /* BMW's gear and drive mode: 1 there, 0 not; or they come and go with the values, "from" ms from now. Then the hole in the ground opens slowly, and the one in all layers is there only when it is open */
-  gear(open, from, ms) {
-    const l = this.ground; this.gearAt = 0; if (!open || ms) this.cr.cutout('panel', null, 0);
-    if (!ms) { this.still(l, 'u_open'); this.uniform(l, 'u_open', [open]); if (open) this.cr.cutout('panel', GEAR, 0); return; }
-    l.u.u_open = ''; l.moves.u_open = this.cr.animate(l.ref, { property: 'uniform', name: 'u_open', keys: bend([[0, 1 - open], [from + ms, open]], from), interp: 'linear', anim: l.moves.u_open }); this.gearAt = open ? mono() + from + ms : 0;
-  }
+  /* BMW's gear and drive mode stay to be seen as long as the theme is there, through the light too: when they are covered, the
+   * cluster puts a black box over the revs (about x 1406-1597, y 342-419) and takes it away only when the gear changes. Seen on an F40 */
+  gear(there) { this.cr.cutout('panel', there ? GEAR : null, 0); }
   /* hands the light over, whole: from here on the cluster plays it by itself */
   shine(now, name, lead) {
     const M = name === 'in' ? light.IN : light.OUT, l = this.lamp, g = this.G.light; this.play = { name, at: now + lead, end: now + lead + M.ms };
@@ -358,9 +356,9 @@ class Theme {
   }
   /* no light any more */
   dim() {
-    const l = this.lamp, g = this.G.light, bye = this.leaving; if (!this.play) return; this.play = null; this.cool();
+    const l = this.lamp, g = this.G.light; if (!this.play) return; this.play = null; this.cool();
     g.fade.jump(0); g.goal = 0; this.settle(g); Object.keys(l.moves).forEach((n) => this.still(l, n)); this.all.forEach((x) => this.see(x));
-    if (this.kept) { const k = this.kept; this.kept = null; this.cover(k[0], k[1]); } if (bye && this.shown) this.gear(1, 60, 440);
+    if (this.kept) { const k = this.kept; this.kept = null; this.cover(k[0], k[1]); }
   }
 
   /* somebody has got in: after the light the edges grow out of its two halves, the revs sweep, and the values come */
@@ -368,18 +366,17 @@ class Theme {
     this.shine(now, 'in', LEAD); const t = this.play.at, d = this.D.grow, r = this.D.rpm, keys = [[0, 0], [LEAD + 2450, 0]], S = (k) => k * k * (3 - 2 * k); this.bootAt = t;
     for (let i = 1; i <= 24; i++) keys.push([LEAD + 2450 + i * 50, r4(7 * S(i <= 12 ? i / 12 : 2 - i / 12))]);
     d.a = [0]; d.b = [1]; d.t = t + 2150; d.ms = 450; d.linear = false; d.anim = this.cr.animate(d.ref, { property: 'value', keys: [[0, 0]].concat(bend([[0, 0], [LEAD + 2600, 1]], LEAD + 2150).slice(1)), interp: 'linear', anim: d.anim });
-    r.anim = this.cr.animate(r.ref, { property: 'value', keys, interp: 'linear', anim: r.anim }); this.sweepTill = t + 3650; this.gear(1, LEAD + 2700, 700);
+    r.anim = this.cr.animate(r.ref, { property: 'value', keys, interp: 'linear', anim: r.anim }); this.sweepTill = t + 3650;
   }
   /* the driver wants to go while the light still plays, or BMW has something to say: the gauges are needed now */
   hurry(now) {
     const g = this.G.light, d = this.D.grow, k = clamp((now - d.t) / d.ms, 0, 1), u = (now - this.bootAt - 2450) / 600, waited = this.waits();
-    if (waited) { this.play = null; this.cool(); this.boot(now); this.bootAt = now; this.gear(1); return; }
+    if (waited) { this.play = null; this.cool(); this.boot(now); this.bootAt = now; return; }
     this.play.name = 'fast'; this.play.end = now + 260; this.bootAt = -1e9;
     g.goal = 0; const f = g.fade.to(0, 250); if (f && f.keys) { g.busy = true; g.anim = this.cr.animate(g.value, { property: 'value', keys: f.keys, interp: 'ease_in_out', anim: g.anim }); }
     if (k < 1) { d.a = d.b = [r4(inOut(k))]; d.ms = 0; this.turn('grow', [1], 400); }
     if (this.sweepTill) { const v = u <= 0 || u >= 2 ? 0 : u < 1 ? u : 2 - u; this.sweepTill = 0; this.glide.from(7 * v * v * (3 - 2 * v)); this.glide.to(this.last.rpm); }
     Object.keys(this.G).forEach((n) => { const x = this.G[n]; if (x !== g && x.busy && now < x.fade.t) { x.fade.jump(x.fade.a); x.goal = -1; } });      // whoever still waits comes now
-    if (this.gearAt) this.gear(1);
   }
   /* The car has been switched off. The driver sees nothing of ours any more once a door is open, so the light says goodbye now.
    * It covers everything, and behind it the map and the music go too. After it the theme comes back quietly, with the drive in
@@ -388,7 +385,7 @@ class Theme {
     if (this.play || !this.shown || !this.there || now - this.onAt < 12000) return;
     const off = (names, ms, wait) => names.forEach((n) => this.fade(this.G[n], 0, ms, wait));
     this.bootAt = -1e9; this.quick = false; this.shine(now, 'out', 60);
-    off(['main', 'sign', 'range', 'fuel', 'cruise', 'oil', 'water', 'flake', 'ready'], 550, 110); off(['foot', 'card', 'trip', 'outside', 'mileage', 'hint', 'turn', 'lanes', 'note', 'notice', 'sum'], 500, 60); off(['glass'], 320, 560); off(['quiet', 'scene'], 300, 950); this.fade(this.G.veil, 1, 300, 950); this.gear(0, 60, 500);
+    off(['main', 'sign', 'range', 'fuel', 'cruise', 'oil', 'water', 'flake', 'ready'], 550, 110); off(['foot', 'card', 'trip', 'outside', 'mileage', 'hint', 'turn', 'lanes', 'note', 'notice', 'sum'], 500, 60); off(['glass'], 320, 560); off(['quiet', 'scene'], 300, 950); this.fade(this.G.veil, 1, 300, 950);
   }
   /* the goodbye is over at once: the car is started again */
   stay() { this.dim(); }
@@ -651,7 +648,6 @@ class Theme {
   tick(now) {
     if (this.waits()) this.warmUp(now);
     if (this.play && this.play.at && now >= this.play.end) this.dim();
-    if (this.gearAt && now >= this.gearAt) this.gear(1);
     Object.keys(this.G).forEach((k) => { const g = this.G[k]; if (g.due && now >= g.due) this.reveal(g); });
     Object.keys(this.G).forEach((k) => { const g = this.G[k]; if (g.busy && g.fade.done()) this.settle(g); });
     Object.keys(this.D).forEach((k) => { const d = this.D[k]; if (d.ms > 0 && now >= d.t + d.ms) this.fix(d); });
