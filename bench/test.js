@@ -360,6 +360,17 @@ test('cover behind the music: the picture itself', () => {
   near('half white, half black', look(make(300, 300, (x) => (x < 150 ? [255, 255, 255] : [0, 0, 0]))).max, 0.3, 0.55);
   const red = look(make(64, 64, () => [180, 30, 30])).o; if (!(red[0] > 2 * red[1])) throw new Error('red has lost its color'); [[1, 1], [3, 900], [2000, 40], [50, 50]].forEach((s) => look(make(s[0], s[1], (x) => [x % 256, 90, 40])));
 });
+test('calls: the end is not missed', async () => {
+  // what the car said (say), what it would answer (state), and a number that comes and goes, without the end being told
+  const make = () => { const c = { state: 0, asked: 0, h: {} }, lines = []; c.m = new Media({ log: { info: (l) => lines.push(l), warn: (l) => lines.push(l) }, dir: '/none', onCover() {}, signals: { watch: (i, inst, h) => { c.h[inst] = c.h[inst] || {}; Object.assign(c.h[inst], h); return Promise.resolve({ available: true, proxy: { getValue: () => { c.asked++; return c.lost ? Promise.reject(new Error('timeout')) : Promise.resolve(c.state); } } }); } } });
+    c.lines = lines; c.say = (n) => { c.state = n; c.h['1'].aggregatedCallState(n); }; c.run = async (ms) => { for (const end = Date.now() + ms; Date.now() < end; await wait(50)) c.m.tick(); return (c.m.call() || {}).state || 'none'; }; c.m.start(); return c; };
+  const is = (got, want, what) => { if (got !== want) throw new Error(what + ': ' + got + ', not ' + want); };
+  const a = make(), b = make(), c = make(); await Promise.all([a, b, c].map((x) => x.run(1200))); is(a.asked, 0, 'asked without a call'); [a, b, c].forEach((x) => { x.h.Call1.name('Anna Berg'); x.say(3); });
+  is((await Promise.all([a, b, c].map((x) => x.run(2500)))).join(), 'dialing,dialing,dialing', 'dialing'); if (a.asked < 1 || a.asked > 4) throw new Error('asked ' + a.asked + ' times in 2.5 s');
+  a.state = 0; b.h.Call1.name(''); c.lost = true; is((await Promise.all([a, b, c].map((x) => x.run(2200)))).join(), 'none,none,dialing', 'over, never told; over by the name; no answer');
+  const n = a.asked; is(await a.run(1500), 'none', 'still over'); is(a.asked, n, 'asked after the end'); b.h.Call1.name('Mira Holt'); is(await b.run(300), 'dialing', 'the next call'); b.say(2); b.h.Call1.name(''); is(await b.run(2000), 'active', 'talking without a name'); c.m.callAt -= 76000; is(await c.run(200), 'none', 'rings no longer than that');
+  if (a.lines.concat(b.lines, c.lines).some((l) => /Anna|Mira/.test(l))) throw new Error('a name in the log'); [a, b, c].forEach((x) => x.m.stop());
+});
 test('calls: rings, talks, hangs up', async () => {
   await still({ call: { name: 'Anna Berg', t: -1 } }); await reads({ 'on.card': true, 'card.title': 'Anna Berg', 'card.sub': 'Incoming call', 'on.card.phone': true, 'on.card.cover': null });
   await still({ call: { name: 'Anna Berg', t: 1 } }); await reads({ 'on.card': null, 'foot.title': 'Anna Berg', 'foot.sub': /^0:\d\d$/, 'on.foot.phone': true, 'on.foot.cover': null }, 9000);

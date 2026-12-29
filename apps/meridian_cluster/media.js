@@ -83,13 +83,14 @@ class Media {
     this.want = null; this.wantAt = 0; this.wantWall = 0; this.file = null; this.looking = false; this.lookedAt = -1e9; this.found = undefined; this.busy = false;
     this.past = null; this.shownCover = null;                 // the song before: { wall, radio, cover }; the picture that is up
     this.song = null; this.count = 0;                         // count goes up with every new song, except for the one that was already playing
-    this.callState = null; this.callAt = 0; this.since = 0; this.voices = {};
+    this.callState = null; this.callAt = 0; this.since = 0; this.voices = {}; this.calls = null; this.hear = () => {}; this.askedAt = 0; this.asking = 0; this.named = false; this.blankAt = 0; this.changes = 0;
   }
 
   start() {
     const watch = (iface, inst, handlers, clear) => {
       const sub = { iface, inst, res: null, was: false, clear }; this.subs.push(sub);
       Promise.resolve().then(() => this.o.signals.watch(iface, inst, handlers, this.log)).then((res) => { if (this.stopped) { if (res.shutdown) res.shutdown(); } else { sub.res = res; if (res.error) this.log.info('media: no ' + iface.split('.').pop() + ' ' + inst + ' (' + String(res.error).slice(0, 120) + ')'); } }).catch((e) => this.log.warn('media: ' + e));
+      return sub;
     };
     const P = this.phone, now = mono;
     watch(HMI, 'HMI_CID', {
@@ -109,12 +110,14 @@ class Media {
       },
       currentItemTime: (v) => { const a = num(get(v, 'elapsed')), b = num(get(v, 'total')); P.time = a !== null && b > 0 && a >= 0 && b < 21600000 ? { at: Math.min(a, b) / 1000, len: b / 1000 } : null; P.timeAt = now(); }
     }, () => { P.title = P.artist = P.album = ''; P.playing = P.time = null; });
-    watch(CALLS, '1', { aggregatedCallState: (v) => {
+    this.hear = (v, asked) => {
       const s = callOf(v), was = this.callState; this.once('call ' + s, 'state ' + (v !== null && typeof v === 'object' ? 'with ' + Object.keys(v).join(', ') : String(v).slice(0, 40)) + ' read as ' + s);
       if (s === was) return;
       if (s === 'active' && was !== 'held') this.since = now();
-      this.callState = s; this.callAt = now();
-    } }, () => { this.callState = null; });
+      if (this.changes++ < 40) this.log.info('media: call ' + (was || 'none') + ' > ' + (s || 'none') + (was ? ' after ' + ((now() - this.callAt) / 1000).toFixed(1) + ' s' : '') + (asked ? ', asked for' : ''));
+      this.callState = s; this.callAt = this.askedAt = now(); this.named = false; this.blankAt = 0;
+    };
+    this.calls = watch(CALLS, '1', { aggregatedCallState: (v) => this.hear(v) }, () => { this.callState = null; });
     ['Call1', 'Call2', 'Call3'].forEach((id) => {
       const V = this.voices[id] = { name: '', number: '' };
       watch(VOICE, id, { name: (v) => { V.name = clean(typeof v === 'object' ? get(v, 'name') : v); }, number: (v) => { V.number = clean(typeof v === 'object' ? get(v, 'number') : v); } }, () => { V.name = V.number = ''; });
@@ -127,6 +130,7 @@ class Media {
   tick() {
     const now = mono();
     this.subs.forEach((s) => { if (!s.res) return; const on = !!s.res.available; if (on !== s.was) { s.was = on; if (!on) s.clear(); } });
+    this.follow(now);
     const s = songOf(this.menu, this.player, this.phone);
     if ((s && s.key) !== (this.want && this.want.key)) {
       if (this.want && now - this.wantAt > 300) this.past = { wall: this.wantWall, radio: this.want.radio, cover: this.found !== undefined };      // shorter: a name still being put together
@@ -207,11 +211,24 @@ class Media {
     return !this.progress || mono() - this.movedAt < 2600;    // a source that never says "paused": its time stands still
   }
 
+  /* the end of a call must not be missed: while there is one the head unit is asked for its state every second (seen on an F40: "Calling"
+   * stayed up long after hanging up). And when a dialed call's name and number go away again, that call is over, whatever the state says */
+  follow(now) {
+    if (!this.callState) return;
+    const r = this.calls && this.calls.res, p = r && r.available && r.proxy;
+    if (p && p.getValue && now - this.askedAt >= 1000 && (!this.asking || now - this.asking > 4000)) {
+      const at = this.askedAt = this.asking = now, done = () => { if (this.asking === at) this.asking = 0; };
+      Promise.resolve().then(() => p.getValue('aggregatedCallState', 3000)).then((v) => { if (v !== null && v !== undefined && !this.stopped && this.asking === at && this.callAt <= at) this.hear(v, true); done(); }).catch(done);
+    }
+    if (this.who()) { this.named = true; this.blankAt = 0; } else if (this.named && !this.blankAt) this.blankAt = now;
+  }
+  who() { const v = Object.keys(this.voices).map((k) => this.voices[k]); return v.map((x) => x.name).filter((s) => s)[0] || v.map((x) => x.number).filter((s) => s)[0] || ''; }
+
   call() {
     if (!this.callState) return null;
-    const age = mono() - this.callAt; if (/ing$/.test(this.callState) && age > 120000) return null;      // the end of it got lost
-    const v = Object.keys(this.voices).map((k) => this.voices[k]), who = v.map((x) => x.name).filter((s) => s)[0] || v.map((x) => x.number).filter((s) => s)[0] || '';
-    return { state: this.callState, name: who, s: this.callState === 'active' ? (mono() - this.since) / 1000 : 0 };
+    const age = mono() - this.callAt; if (/ing$/.test(this.callState) && age > 75000) return null;       // the end of it got lost: no phone rings that long
+    if (this.callState === 'dialing' && this.blankAt && mono() - this.blankAt > 1500) return null;
+    return { state: this.callState, name: this.who(), s: this.callState === 'active' ? (mono() - this.since) / 1000 : 0 };
   }
 }
 
