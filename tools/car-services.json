@@ -68,6 +68,14 @@
     "_seen": "G05 G20", "_instances": ["1"],
     "_broadcasts": ["TrafficSignRecognitionFrontCamera"]
   },
+  "de.bmw.body.steeringwheelcomfort.SteeringWheelClimate": {
+    "_seen": "G30", "_instances": ["1"],
+    "heatingState": "rs"
+  },
+  "de.bmw.infotainment.climate.Climate": {
+    "_seen": "G30", "_instances": ["1"],
+    "statusSeatHeatingDR": "rs", "statusSeatHeatingPS": "rs"
+  },
   "de.bmw.infotainment.checkcontrol.CheckControlMaster": {
     "_seen": "G05 G20", "_instances": ["1"],
     "basicList": "rs"

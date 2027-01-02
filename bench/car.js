@@ -17,7 +17,8 @@ const I = {
   tsr: 'de.bmw.dass.TrafficSignRecognition', cc: 'de.bmw.infotainment.checkcontrol.CheckControlMaster', cc2: 'de.bmw.infotainment.KombiInterface_2',
   guide: 'de.bmw.infotainment.navigation.guiding.Guidance', carplay: 'de.bmw.infotainment.a4a.carplay.CarPlayManager', hmi: 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState',
   player: 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', call: 'de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator', voice: 'de.bmw.infotainment.connectivity.telephony.VoiceCall',
-  tpms: 'de.bmw.infotainment.vehicle.TPMS', doors: 'de.bmw.body.DoorsWindowsRoofMirrors', loud: 'org.genivi.am.commandinterface.CommandControl', lanes: 'de.bmw.infotainment.navigation.projectedmodeguiding.ProjectedModeGuiding'
+  tpms: 'de.bmw.infotainment.vehicle.TPMS', doors: 'de.bmw.body.DoorsWindowsRoofMirrors', loud: 'org.genivi.am.commandinterface.CommandControl', lanes: 'de.bmw.infotainment.navigation.projectedmodeguiding.ProjectedModeGuiding',
+  wheel: 'de.bmw.body.steeringwheelcomfort.SteeringWheelClimate', climate: 'de.bmw.infotainment.climate.Climate'
 };
 const MPH = 0.44704, MILE = 1609.344;
 const TIRE = ['FLH', 'FRH', 'RLH', 'RRH'], WANT = [2.4, 2.4, 2.7, 2.7], WAYS = { left: 'LEFT', right: 'RIGHT', straight: 'STRAIGHT_ON', slightLeft: 'SLIGHT_LEFT', slightRight: 'SLIGHT_RIGHT', uturn: 'UTURN_LEFT' };
@@ -29,7 +30,7 @@ class Car {
     const w = {}, ctx = vm.createContext({ window: w, Math, Float32Array, Uint8Array, Array, Object, String, Number, console, performance: { now: () => Date.now() } });
     ['map.js', 'sim.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(o.prototype, 'js', f), 'utf8'), ctx));
     this.w = w; this.map = new w.PhoneMap({ getContext: () => null }); this.sim = new w.Sim(this.map);
-    this.us = true; this.mode = 'COMFORT'; this.app = 'apple'; this.frozen = null; this.running = true; this.missing = {}; this.shy = {}; this.songId = 0; this.own = { tires: WANT.slice(), open: [], volume: 14 };      // own: what the simulation does not have
+    this.us = true; this.mode = 'COMFORT'; this.app = 'apple'; this.frozen = null; this.running = true; this.missing = {}; this.shy = {}; this.songId = 0; this.own = { tires: WANT.slice(), open: [], volume: 14, heat: [0, 0, 0] };      // own: what the simulation does not have
     this.truth = {};
     this.scene('city');
     this.last = Date.now();
@@ -59,7 +60,7 @@ class Car {
     const s = this.sim, n = s.near || s.next(), L = this.map.route.legs, leg = this.map.at(s.s).leg, mph = (L[leg] || L[1]).mph;
     const left = (s.turns[5].s + 900 - s.s + s.len * 2) % s.len + 9200, song = s.radio ? this.w.RADIO : this.w.SONGS[s.song];
     const guided = s.guided && !!n.turn, o = this.own;
-    return Object.assign({ us: this.us, tires: o.tires, want: WANT, open: o.open, volume: o.volume, next: 0, wayKm: 412 + Math.floor(s.s / 1000), s: s.s, v: s.v, kmh: s.v * 3.6, rpm: s.stopped ? 0 : s.rpm, oil: s.oil, water: s.water, out: s.outside, fuel: s.fuel, rangeKm: s.fuel * 440 * 1.609344, odoKm: 39137 + s.s / 1000,
+    return Object.assign({ us: this.us, tires: o.tires, want: WANT, open: o.open, volume: o.volume, heat: o.heat, next: 0, wayKm: 412 + Math.floor(s.s / 1000), s: s.s, v: s.v, kmh: s.v * 3.6, rpm: s.stopped ? 0 : s.rpm, oil: s.oil, water: s.water, out: s.outside, fuel: s.fuel, rangeKm: s.fuel * 440 * 1.609344, odoKm: 39137 + s.s / 1000,
       eco: 24.8, limit: this.us ? mph : EU[mph], cruise: s.cruise ? (this.us ? s.cruise : Math.round(s.cruise * 1.609)) : 0, cruiseOn: true, phone: s.phone, map: s.phone, guided, app: this.app,
       gear: s.pos === 'P' ? 'P' : 'D' + s.gear, condition: this.name === 'cold' && s.since < 1.9 ? 8 : 10, mode: this.mode, blink: s.blink, belt: s.belt > 0,
       turn: guided ? { type: n.turn.type, road: n.turn.road, exit: n.turn.exit, big: n.turn.big, d: n.d } : null, leftM: left, leftS: left / 14.6,
@@ -92,6 +93,7 @@ class Car {
     const raw = (bar) => (bar === null ? 65535 : r(t.us ? bar / 0.00689476 : bar * 10)), four = (name, a) => { const v = {}; TIRE.forEach((k, i) => { v[name + k] = raw(a[i]); }); return v; };
     put('tires', 1000, I.tpms, 'statusTyrePressure', four('actualValuePressureTyre', t.tires)); put('want', 1000, I.tpms, 'statusTargetTyrePressure', four('targetPressureTyre', t.want));
     const is = (k) => (t.open.indexOf(k) >= 0 ? 1 : 0); put('doors', 100, I.doors, 'CentralLockingSystemAndPanelStatus', { statusDoorSwitchDRD: is('FL'), statusDoorSwitchPSD: is('FR'), statusDoorSwitchDRDR: is('RL'), statusDoorSwitchPSDR: is('RR'), statusTailgate: is('trunk'), statusBonnet: is('hood'), statusTailgateWindow: 0 });
+    put('wheel', 60, I.wheel, 'heatingState', [{ heating: t.heat[0] > 0 }]); put('seat', 60, I.climate, 'statusSeatHeatingDR', { statusSeatHeaterDR: t.heat[1] }); put('other', 60, I.climate, 'statusSeatHeatingPS', { statusSeatHeaterPS: t.heat[2] });
     put('volume', 60, I.loud, 'volumeChanged', { sinkID: 1, volume: t.volume });
     put('way', 1000, I.kombi, 'statusBordcomputerTravelData', { wayPassed: Math.floor(t.wayKm), rideDurationHours: 9, rideDurationMinutes: 12 });
     const cls = (v) => (v ? r(v / 5) : 255); put('sign', 300, I.tsr, 'TrafficSignRecognition', { presentClassLimitSpeed: this.sent.limitV === undefined ? 255 : cls(t.limit) }); put('ahead', 300, I.fasus, 'statusNextSpeedLimitRecognition', { nextWithdrawalLimitSpeed: 255, nextClassLimitSpeed: cls(t.next) });
@@ -148,7 +150,7 @@ class Car {
 }
 
 /* a still picture's starting point: an everyday drive */
-const STILL = { tires: WANT, want: WANT, open: [], volume: 14, next: 0, wayKm: 412, s: 1500, v: 12.5, kmh: 45, rpm: 1650, oil: 101, water: 95, out: 6, fuel: 0.71, rangeKm: 502, odoKm: 39137, eco: 24.8, limit: 30, cruise: 0, cruiseOn: true, phone: true, map: true, guided: true, app: 'apple',
+const STILL = { tires: WANT, want: WANT, open: [], volume: 14, heat: [0, 0, 0], next: 0, wayKm: 412, s: 1500, v: 12.5, kmh: 45, rpm: 1650, oil: 101, water: 95, out: 6, fuel: 0.71, rangeKm: 502, odoKm: 39137, eco: 24.8, limit: 30, cruise: 0, cruiseOn: true, phone: true, map: true, guided: true, app: 'apple',
   gear: 'D5', condition: 10, mode: 'COMFORT', blink: null, belt: false, turn: { type: 'right', road: 'Harbor Ave', exit: '', big: false, d: 128 }, leftM: 13360, leftS: 740,
   song: { title: 'Paper Lanterns', artist: 'Mira Holt', len: 214, art: 0, at: 71, radio: false }, songNew: 0, playing: true, call: null, message: false, free: false, near: 128, big: false };
 

@@ -24,7 +24,7 @@ const two = (n) => (n < 10 ? '0' : '') + n;
 const burn = (l, m) => ((m === 'us' || m === true) ? Math.min(235.215 / l, 199.9).toFixed(1) : m === 'kml' ? (l > 0 ? Math.min(100 / l, 99.9).toFixed(1) : '0.0') : l < 19.95 ? l.toFixed(1) : String(Math.round(Math.min(l, 99))));
 const PSI = 14.5038;                                         // in one bar
 const LOW = { sign: 0.2, gone: 0.1, bad: 0.8, wait: 4000 };  // bar a tire has to miss before it is low, and still misses when it is well again; red from this part of what it should have; for how long before it counts
-const SHOW = { tire: 7000, door: 6000, volume: 2600, sum: [600, 10600] };       // ms
+const SHOW = { tire: 7000, door: 6000, volume: 2600, heat: 3500, sum: [600, 10600] };       // ms
 const HOT = 103;                                             // °C the oil would end at: on the way there it warms ever slower
 const mmss = (s) => { s = Math.max(0, Math.floor(s)); return s >= 3600 ? Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60) : Math.floor(s / 60) + ':' + two(s % 60); };
 
@@ -52,7 +52,7 @@ class Model {
   constructor(o) {
     this.o = o; this.num = null; this.calm = {}; this.blocks = null; this.count = null; this.openTill = 0;
     this.began = mono(); this.phone = null; this.phoneAt = 0; this.turn = null; this.goalAt = null; this.goalOf = null;
-    this.low = null; this.told = {}; this.notice = { what: '', till: 0 }; this.offOf = null; this.sumAt = 0; this.sumKm = 0; this.warm = { from: null, tau: null, min: null, at: 0 };
+    this.low = null; this.told = {}; this.notice = { what: '', till: 0 }; this.heatAt = -1e9; this.offOf = null; this.sumAt = 0; this.sumKm = 0; this.warm = { from: null, tau: null, min: null, at: 0 };
   }
 
   /* the driver's unit for speed, distance, temp or fuel: true mph, miles, °F, mpg; false km/h, km, °C, l/100 km */
@@ -132,6 +132,8 @@ class Model {
     const left = this.minutes(rest || V.free >= FREE ? null : now); V.minutes = V.off ? null : left;
     const tire = this.tire(now, rest), D = rest ? [] : c.doors, go = D.length > 0 && ((c.stage !== null && c.stage !== 'P') || !F.still());
     if (go) { const k = D.filter((d) => !this.told[d]); if (k.length) this.tell('door', now); D.forEach((d) => { this.told[d] = 1; }); } ['FL', 'FR', 'RL', 'RR', 'trunk', 'hood'].forEach((d) => { if (!go || D.indexOf(d) < 0) delete this.told[d]; });
+    if (F.heat.at > this.heatAt) { const busy = now < this.notice.till && /door|tire/.test(this.notice.what); this.heatAt = F.heat.at; if (!busy) this.tell('heat', now); }      // what is wrong goes first
+    V.heat = F.heat;
     V.sign = tire || D.length ? { tire, doors: D, go } : null; V.sum = this.sum(now, us, far);
 
     // foot line. Of the miles only full ones, as an odometer counts

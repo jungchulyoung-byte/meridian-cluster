@@ -190,6 +190,9 @@
   }, a))));
   pic('lanes', 0, (c) => { c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([7, 7]); c.beginPath(); c.moveTo(-5, -31); c.lineTo(5, 13); c.stroke(); }, 0.3);
   T.font = '500 25px ' + SAIRA; pic('then', T.measureText('then').width, (c) => { c.font = '500 25px ' + SAIRA; c.fillStyle = '#fff'; c.fillText('then', 0, 0); }, 0.64);
+  /* the card's words about heating: what somebody has switched, and under it how it stands now */
+  const say2 = (name, s, css, up, room) => { T.font = css + SAIRA; pic('heat' + name, room ? T.measureText(s + ' ').width : 0, (c) => { c.font = css + SAIRA; c.fillStyle = '#fff'; c.fillText(s, 0, -up); }); };
+  [['wheel', 'Steering wheel heating'], ['seat', 'Seat heating'], ['other', 'Passenger seat heating']].forEach((w) => say2(w[0], w[1], '500 36px ', 53)); [['on', 'On'], ['off', 'Off'], ['level', 'Level']].forEach((w) => say2(w[0], w[1], '400 26px ', 19, w[0] === 'level'));
 
   /* ---------- cells: pictures the shaders colour ---------- */
   const cells = {};

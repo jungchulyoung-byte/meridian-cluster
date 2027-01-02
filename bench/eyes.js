@@ -33,7 +33,7 @@ const cut = {}; function pieces(set, s) {
   for (const c of s) {
     const k = c.codePointAt(0), n = NAMES[k]; if (n === '<back>' || /^<skip/.test(n)) { moved = true; continue; } if (/^<(rule|set)/.test(n)) continue;
     if (moved && out[out.length - 1]) out.push(''); moved = false; let t = n && n[0] !== '<' ? (/°/.test(n) ? '' : ' ') + n.slice(3) : n || String.fromCodePoint(k - sets.filter((x) => x <= k)[0]);
-    if (/^<fill/.test(t)) { const w = 1 << Number(t.slice(5, -1)); t = ''; out.tank = (out.tank || 0) + w; } if (/^<(pump|outside|icy)>/.test(t)) t = ''; if (t === '<then>') t = 'then'; if (t === '<should>') t = 'Should be '; if (/^<open/.test(t)) t = { door: 'Door open', trunk: 'Tailgate open', hood: 'Hood open' }[t.slice(5, -1)]; if (/^<speaker/.test(t)) t = '<speaker' + t.slice(-2);
+    if (/^<fill/.test(t)) { const w = 1 << Number(t.slice(5, -1)); t = ''; out.tank = (out.tank || 0) + w; } if (/^<(pump|outside|icy)>/.test(t)) t = ''; if (t === '<then>') t = 'then'; if (t === '<should>') t = 'Should be '; if (/^<heat/.test(t)) t = { wheel: 'Steering wheel heating', seat: 'Seat heating', other: 'Passenger seat heating', on: 'On', off: 'Off', level: 'Level ' }[t.slice(5, -1)]; if (/^<open/.test(t)) t = { door: 'Door open', trunk: 'Tailgate open', hood: 'Hood open' }[t.slice(5, -1)]; if (/^<speaker/.test(t)) t = '<speaker' + t.slice(-2);
     out[out.length - 1] += t;
   }
   return out;

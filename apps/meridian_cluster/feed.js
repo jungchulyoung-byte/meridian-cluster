@@ -93,6 +93,12 @@ const read = {
     });
     return ['FL', 'FR', 'RL', 'RR', 'trunk', 'hood'].filter((k) => out[k]);
   },
+  /* the heating of a seat (0 to 3) or of the steering wheel (0 or 1). The car packs its word into a list, or an object, or both */
+  heat: (v, k) => {
+    for (let i = 0; i < 4 && v !== null && typeof v === 'object'; i++) v = Array.isArray(v) ? v[0] : get(v, k);
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    const n = num(v); return n === null || n < 0 || n > 14 || n % 1 ? null : Math.min(3, n);
+  },
   /* the volume of the speakers in front, 0 to 100 */
   volume: (v) => { const sink = get(v, 'sinkID'), n = num(get(v, 'volume')); return (sink !== undefined && num(sink) !== 1) || n === null || n < 0 || n > 100 ? null : Math.round(n); },
   /* how far the trip computer has counted since its last reset, in whole km */
@@ -113,6 +119,7 @@ class Feed {
     this.at = { kmh: 0, rpm: 0 }; this.limitTill = 0; this.next = { n: null, till: 0 }; this.class_ = { n: null, key: '', at: 0, done: false, sum: 0 }; this.classUs = null;      // classUs: whether the car's speed classes are mph, once the camera has shown it
     this.trip = { km: 0, ms: 0, idle: 0, from: null }; this.rough = 0;      // from: the trip computer when this drive began. rough: how far its rounding can be off
     this.volume = { n: null, at: -1e9 };                     // at: when somebody turned it
+    this.heat = { what: '', n: 0, at: -1e9 }; this.heats = {};      // the heating somebody has just switched, and how all of it stands
     this.messages = new Messages();
     this.steady = null; this.cruiseUs = null;                // cruise control's own unit, found out by comparing it with the speed
     this.modeSeen = null; this.modeAt = 0; this.ticked = 0;
@@ -163,6 +170,9 @@ class Feed {
     watch('volume', 'org.genivi.am.commandinterface.CommandControl', '1', { volumeChanged: (v) => {      // the first word is only how loud it is, nobody has turned anything
       const n = read.volume(v), was = this.volume; if (n !== null && n !== was.n) this.volume = { n, at: was.n === null ? -1e9 : now() };
     } }, () => { this.volume = { n: null, at: -1e9 }; });
+    const warm = (what, k) => (v) => { this.few('heating ' + what, v); const n = read.heat(v, k), was = this.heats[what]; if (n === null) return; this.heats[what] = n; if (was !== undefined && n !== was) this.heat = { what, n, at: now() }; };      // the first word is no news here either
+    watch('wheel heating', 'de.bmw.body.steeringwheelcomfort.SteeringWheelClimate', '1', { heatingState: warm('wheel', 'heating') }, () => { delete this.heats.wheel; }, { pollMs: 3000 });
+    watch('seat heating', 'de.bmw.infotainment.climate.Climate', '1', { statusSeatHeatingDR: warm('seat', 'statusSeatHeaterDR'), statusSeatHeatingPS: warm('other', 'statusSeatHeaterPS') }, () => { delete this.heats.seat; delete this.heats.other; }, { pollMs: 3000 });
     watch('gear', 'de.bmw.infrastructure.VehicleInformation', '1', { statusGearboxDrive: (v) => { c.stage = read.stage(v); } }, () => { c.stage = null; });
     watch('mode', 'de.bmw.infotainment.drivingexcitement.FES', '1', { statusFESVehicleDynamicSwitchHMI: (v) => {
       const m = read.mode(v); this.few('mode', get(v, 'actualValueModeDrivingExperience'));

@@ -574,7 +574,12 @@ class Theme {
 
   /* what is wrong with the car, on the card: the tire that is low between the other three, or what is open */
   tell(V) {
-    const N = this.notice, L = this.L, t = V.notice === 'tire' ? V.sign.tire : null, c = t && t.bad ? C.red : C.amber, K = CARD.x + 40, x = CARD.x + (t ? 160 : 120), D = V.sign.doors; let hot = [], calm = [];
+    const N = this.notice, L = this.L, h = V.notice === 'heat' ? V.heat : null; this.flag(N.car, !h);
+    if (h) {      // or, without the car, what heating somebody has switched, and how it stands now
+      const c = h.n ? C.amber : C.soft; this.uniform(this.card.glass, 'u_c', c); this.tint(N.calm, C.ink); this.tint(N.hot, c);
+      this.write(N.calm, L.line([[44, 'n38', L.icon('heat' + h.what)]])); this.write(N.hot, L.line([[44, 's26', !h.n ? L.icon('heatoff') : h.what === 'wheel' ? L.icon('heaton') : L.icon('heatlevel') + L.put('s26', String(h.n))]])); return;
+    }
+    const t = V.notice === 'tire' ? V.sign.tire : null, c = t && t.bad ? C.red : C.amber, K = CARD.x + 40, x = CARD.x + (t ? 160 : 120), D = V.sign.doors; let hot = [], calm = [];
     this.uniform(this.card.glass, 'u_c', c); this.place(N.car, x - 68, CARD.y - 5 - (!t && D.indexOf('trunk') >= 0 ? 6 : 0)); this.shape(N.car, t, t ? [] : D, c, C.amber); this.tint(N.hot, c); this.tint(N.calm, t ? C.soft : C.ink);
     if (t) {
       t.all.forEach((v, i) => { const low = i === t.i, set = (low ? 'q29' : 'p29') + (i < 2 ? 'up' : ''); (low ? hot : calm).push([x + (i % 2 ? 42 : -40) - K, set, L.put(set, v), i % 2 ? 'left' : 'right']); });

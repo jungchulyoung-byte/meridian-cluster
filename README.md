@@ -6,7 +6,7 @@ A gauge cluster theme for the BMW X5 (G05) with iDrive 7. The phone's map gets m
 
 It welcomes you when you have got in and shut the door, and says goodbye when you switch the car off. Then it shows the drive in numbers: how far, how long and, when it can be told, the fuel use.
 
-Some things show only when they matter: a tire that loses air, an open door, the volume while you turn it, the lanes before a turn, the next speed limit, the minutes until the engine is warm.
+Some things show only when they matter: a tire that loses air, an open door, the heating of the seats or the steering wheel when you switch it, the volume while you turn it, the lanes before a turn, the next speed limit, the minutes until the engine is warm.
 
 ![Meridian with a route](docs/meridian.jpg)
 

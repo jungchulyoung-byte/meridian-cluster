@@ -443,6 +443,14 @@ test('doors: open while it stands, and while it drives', async () => {
 test('doors: a low tire and an open door', async () => {
   await still(Object.assign({ open: ['RR'], tires: LOW }, STANDS)); await reads({ 'on.notice': true, low: '31', 'on.note': null }); await still({ open: ['RR'], tires: LOW }); await reads({ calm: 'Door open', low: null }, 9000); await still({});
 });
+test('heating: a word when somebody switches it', async () => {
+  const none = { calm: null, low: null, 'on.notice': null };
+  await still({ heat: [0, 1, 0] }); await app({ restart: true }); await reads(DRIVE, 9000); await stays('how it stands at the start is no news', (s) => !s.calm, 1500);
+  await car({ go: { heat: [1, 1, 0] } }); await reads({ calm: 'Steering wheel heating', low: ['On', 'amber'], 'foot.title': null, 'on.notice': null }, 1500); await reads(Object.assign({ 'foot.title': 'Paper Lanterns' }, none), 6000);
+  await car({ go: { heat: [1, 3, 0] } }); await reads({ calm: 'Seat heating', low: 'Level 3' }, 1500); await car({ go: { heat: [1, 2, 0] } }); await reads({ low: 'Level 2' }, 900); await car({ go: { heat: [0, 2, 0] } }); await reads({ calm: 'Steering wheel heating', low: ['Off', 'soft'] }, 900); await reads(none, 6000);
+  await still({ heat: [0, 2, 1], open: ['trunk'] }); await reads({ calm: 'Tailgate open', low: null }); await reads({ 'on.notice': null }, 8000); await car({ go: { heat: [0, 2, 0] } }); await reads({ calm: 'Passenger seat heating', low: 'Off' }, 1500); await still({ heat: [0, 2, 0] }); await reads(DRIVE, 9000);
+  await still(Object.assign({ heat: [1, 2, 0] }, ALONE_)); await reads({ calm: 'Steering wheel heating' }, 3000); await reads(none, 7000);
+});
 test('volume: while somebody turns it', async () => {
   await still({ volume: 20 }); await app({ restart: true }); await reads(DRIVE, 9000); await stays('how loud it is at the start is no news', (s) => s['foot.sub'] === 'Mira Holt', 1500); await car({ go: { volume: 21 } }); await reads({ 'foot.title': ['Paper Lanterns', 'ink'], 'foot.sub': ['<speaker1>21', 'ink'] }, 900);
   await car({ go: { volume: 62 } }); await reads({ 'foot.sub': '<speaker2>62' }, 900); await reads({ 'foot.sub': ['Mira Holt', 'dim'] }, 3800); await car({ go: { volume: 0 } }); await reads({ 'foot.sub': '<speaker0>0' }, 900);
@@ -683,7 +691,7 @@ test('trouble: the app crashes', async () => { await app({ crash: true }); await
 const CARD = { dist: null, road: null, arrow: null, arrive: null, left: null, flag: null };
 const LACKS = {
   'vehicle.CDS': { oil: null, water: null, 'dial.live': 0.4, 'dial.lim': 12 }, 'vehicle.Vehicle2': NOTHING, EnvironmentalInformation: { outside: null }, VehicleCondition: {}, VehicleInformation: {}, KombiIF: { range: null, mileage: null, average: null }, 'drivingexcitement.FES': {}, ResetLogic: {}, FASuS: {}, 'dass.TrafficSignRecognition': {},
-  SignRecognitionFrontCamera: { limit: null, 'on.sign': null }, CheckControlMaster: {}, KombiInterface_2: {}, 'guiding.Guidance': CARD, GuidanceEventList: CARD, ProjectedModeGuiding: {}, CarPlayManager: (s) => true, HmiMediaState: (s) => true, MediaPlayer: (s) => true, ConnectivityAggregator: {}, VoiceCall: {}, TPMS: {}, DoorsWindowsRoofMirrors: {}, CommandControl: {} };
+  SignRecognitionFrontCamera: { limit: null, 'on.sign': null }, CheckControlMaster: {}, KombiInterface_2: {}, 'guiding.Guidance': CARD, GuidanceEventList: CARD, ProjectedModeGuiding: {}, CarPlayManager: (s) => true, HmiMediaState: (s) => true, MediaPlayer: (s) => true, SteeringWheelClimate: {}, 'climate.Climate': {}, ConnectivityAggregator: {}, VoiceCall: {}, TPMS: {}, DoorsWindowsRoofMirrors: {}, CommandControl: {} };
 Object.keys(spec.interfaces || spec.signals).forEach((iface) => {
   const key = Object.keys(LACKS).filter((k) => iface.endsWith(k))[0];
   test('missing: a car without ' + iface.split('.').pop(), async () => {
